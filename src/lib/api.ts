@@ -15,8 +15,11 @@ interface DocumentaryJoinRow {
   release_year: number;
   duration_minutes: number;
   image_url: string;
+  video_url?: string | null;
   documentary_categories: { categories: { name: string } | null }[] | null;
-  documentary_regions: { regions: { name: string } | null }[] | null;
+  documentary_regions:
+    | { regions: { name: string; continent?: string | null } | null }[]
+    | null;
 }
 
 interface RegionRow {
@@ -60,36 +63,62 @@ export async function fetchCommunityRatingStats(): Promise<Record<number, Commun
 }
 
 export async function fetchDocumentaries(): Promise<Documentary[]> {
-  const [docsResult, ratingStats] = await Promise.all([
-    supabase
-      .from('documentaries')
-      .select(`
-        id,
-        title,
-        description,
-        release_year,
-        duration_minutes,
-        image_url,
-        documentary_categories(categories(name)),
-        documentary_regions(regions(name))
-      `)
-      .order('id', { ascending: true }),
+  const selectWithVideo = `
+    id,
+    title,
+    description,
+    release_year,
+    duration_minutes,
+    image_url,
+    video_url,
+    documentary_categories(categories(name)),
+    documentary_regions(regions(name, continent))
+  `;
+
+  const selectWithoutVideo = `
+    id,
+    title,
+    description,
+    release_year,
+    duration_minutes,
+    image_url,
+    documentary_categories(categories(name)),
+    documentary_regions(regions(name, continent))
+  `;
+
+  const [initialResult, ratingStats] = await Promise.all([
+    supabase.from('documentaries').select(selectWithVideo).order('id', { ascending: true }),
     fetchCommunityRatingStats(),
   ]);
 
-  if (docsResult.error) {
-    throw new Error(`Belgeseller yüklenemedi: ${docsResult.error.message}`);
+  let rowsData: DocumentaryJoinRow[] = (initialResult.data ?? []) as unknown as DocumentaryJoinRow[];
+  let docsError = initialResult.error;
+
+  // Eğer veritabanında henüz video_url sütunu açılmadıysa uygulama kırılmadan devam etsin
+  if (docsError && docsError.message.includes('video_url')) {
+    const fallbackResult = await supabase
+      .from('documentaries')
+      .select(selectWithoutVideo)
+      .order('id', { ascending: true });
+    rowsData = (fallbackResult.data ?? []) as unknown as DocumentaryJoinRow[];
+    docsError = fallbackResult.error;
   }
 
-  const rows = (docsResult.data ?? []) as unknown as DocumentaryJoinRow[];
+  if (docsError) {
+    throw new Error(`Belgeseller yüklenemedi: ${docsError.message}`);
+  }
+
+  const rows = rowsData;
   return rows.map((row) => {
-    const regions = (row.documentary_regions ?? [])
+    const rawRegions = (row.documentary_regions ?? [])
       .map((dr) => dr.regions?.name as ContinentRegion | undefined)
       .filter((r): r is ContinentRegion => Boolean(r));
+    const uniqueRegions = Array.from(new Set(rawRegions));
 
-    const categories = (row.documentary_categories ?? [])
+    const rawCategories = (row.documentary_categories ?? [])
       .map((dc) => dc.categories?.name as Category | undefined)
       .filter((c): c is Category => Boolean(c));
+    const uniqueCategories = Array.from(new Set(rawCategories));
 
     const stat = ratingStats[row.id];
 
@@ -100,8 +129,9 @@ export async function fetchDocumentaries(): Promise<Documentary[]> {
       releaseYear: row.release_year,
       durationMinutes: row.duration_minutes,
       imageUrl: row.image_url,
-      regions: regions.length > 0 ? regions : ['Avrupa'],
-      categories,
+      videoUrl: row.video_url ?? null,
+      regions: uniqueRegions.length > 0 ? uniqueRegions : ['Avrupa'],
+      categories: uniqueCategories,
       avgRating: stat?.avgRating ?? 0,
       ratingCount: stat?.ratingCount ?? 0,
     };
@@ -149,7 +179,6 @@ export async function fetchUserProfile(
     };
   }
 
-  // Profil tetikleyici öncesi yoksa veya boşsa güvenli biçimde oluşturmayı dene
   if (!data) {
     const { data: inserted } = await supabase
       .from('profiles')
@@ -241,7 +270,35 @@ export async function saveUserRating(
   }
 }
 
+export function extractYouTubeVideoId(videoUrl?: string | null): string | null {
+  if (!videoUrl) return null;
+  const trimmed = videoUrl.trim();
+  if (!trimmed) return null;
+
+  if (/^[A-Za-z0-9_-]{11}$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  const match = trimmed.match(
+    /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+  );
+  return match ? match[1] : null;
+}
+
+export function buildYouTubeEmbedUrl(videoId: string): string {
+  return `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
+}
+
+export function buildYouTubeWatchUrl(videoId: string): string {
+  return `https://www.youtube.com/watch?v=${videoId}`;
+}
+
 export function buildYouTubeTrailerSearchUrl(title: string): string {
   const query = `${title} belgesel fragman`;
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+}
+
+export function formatUniqueRegions(regions: ContinentRegion[]): string {
+  const unique = Array.from(new Set(regions.map((r) => r.trim()).filter(Boolean)));
+  return unique.join(' · ');
 }

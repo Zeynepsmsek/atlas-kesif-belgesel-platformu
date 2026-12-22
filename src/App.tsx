@@ -96,6 +96,17 @@ export default function App() {
     };
   }, []);
 
+  // Adres çubuğunda #error=... şeklinde bir hash parametresi varsa sayfa yüklendiğinde temizle
+  useEffect(() => {
+    if (window.location.hash && window.location.hash.includes('error=')) {
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}`
+      );
+    }
+  }, []);
+
   // Load public catalog (accessible without authentication)
   useEffect(() => {
     let cancelled = false;

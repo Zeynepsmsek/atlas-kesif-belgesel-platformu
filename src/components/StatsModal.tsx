@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { MapPin, Tag, Trophy, Star, X, BarChart3 } from 'lucide-react';
+import { formatUniqueRegions } from '@/lib/api';
 import type { Documentary, Region, RegionInfo } from '@/types';
 
 interface StatsModalProps {
@@ -223,7 +224,7 @@ export default function StatsModal({
                         {doc.title}
                       </p>
                       <p className="text-xs text-slate-400 truncate">
-                        {doc.regions.join(' · ')} · {doc.releaseYear}
+                        {formatUniqueRegions(doc.regions)} · {doc.releaseYear}
                       </p>
                     </div>
                     <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 shrink-0">

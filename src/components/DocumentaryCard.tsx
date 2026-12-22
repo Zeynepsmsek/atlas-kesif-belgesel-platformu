@@ -1,5 +1,6 @@
 import { Star, Plus, Check, Clock, Play, MapPin } from 'lucide-react';
 import { useState } from 'react';
+import { formatUniqueRegions } from '@/lib/api';
 import type { Documentary } from '@/types';
 
 interface DocumentaryCardProps {
@@ -135,7 +136,7 @@ export default function DocumentaryCard({
         <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
           <span className="flex items-center gap-1 text-xs text-slate-400 font-medium truncate">
             <MapPin className="w-3.5 h-3.5 text-amber-400/80 shrink-0" />
-            <span className="truncate">{documentary.regions.join(' · ')}</span>
+            <span className="truncate">{formatUniqueRegions(documentary.regions)}</span>
           </span>
 
           <button

@@ -12,8 +12,15 @@ import {
   Users,
   Lock,
   Sparkles,
+  ChevronUp,
 } from 'lucide-react';
-import { buildYouTubeTrailerSearchUrl } from '@/lib/api';
+import {
+  buildYouTubeEmbedUrl,
+  buildYouTubeTrailerSearchUrl,
+  buildYouTubeWatchUrl,
+  extractYouTubeVideoId,
+  formatUniqueRegions,
+} from '@/lib/api';
 import type { Documentary } from '@/types';
 
 interface DocumentaryModalProps {
@@ -49,15 +56,18 @@ export default function DocumentaryModal({
 }: DocumentaryModalProps) {
   const [hoveredStar, setHoveredStar] = useState(0);
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [isPlayingVideo, setIsPlayingVideo] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (documentary) {
       setHoveredStar(0);
       setImgLoaded(false);
+      setIsPlayingVideo(false);
       panelRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
       document.body.style.overflow = 'hidden';
     } else {
+      setIsPlayingVideo(false);
       document.body.style.overflow = '';
     }
     return () => {
@@ -102,7 +112,22 @@ export default function DocumentaryModal({
 
   const activeUserStar = hoveredStar > 0 ? hoveredStar : (userRating ?? 0);
   const communityStars = Math.round(documentary.avgRating);
-  const youtubeSearchUrl = buildYouTubeTrailerSearchUrl(documentary.title);
+
+  const youtubeVideoId = extractYouTubeVideoId(documentary.videoUrl);
+  const youtubeEmbedUrl = youtubeVideoId ? buildYouTubeEmbedUrl(youtubeVideoId) : null;
+  const youtubeWatchUrl = youtubeVideoId
+    ? buildYouTubeWatchUrl(youtubeVideoId)
+    : buildYouTubeTrailerSearchUrl(documentary.title);
+
+  const handlePlayTrailer = () => {
+    if (youtubeEmbedUrl) {
+      setIsPlayingVideo(true);
+    } else {
+      window.open(youtubeWatchUrl, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  const regionDisplay = formatUniqueRegions(documentary.regions);
 
   return (
     <div
@@ -122,61 +147,103 @@ export default function DocumentaryModal({
         ref={panelRef}
         className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700/60 shadow-2xl"
       >
-        {/* Hero cover */}
-        <div className="relative aspect-[16/9] bg-slate-800">
-          {!imgLoaded && (
-            <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-slate-800 to-slate-900" />
-          )}
-          <img
-            src={documentary.imageUrl}
-            alt={documentary.title}
-            onLoad={() => setImgLoaded(true)}
-            className={`w-full h-full object-cover ${
-              imgLoaded ? 'opacity-100' : 'opacity-0'
-            } transition-opacity duration-500`}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/35 to-transparent" />
+        {/* Hero cover or embedded YouTube player */}
+        <div className="relative aspect-video bg-black">
+          {isPlayingVideo && youtubeEmbedUrl ? (
+            <iframe
+              key={youtubeEmbedUrl}
+              src={youtubeEmbedUrl}
+              title={`${documentary.title} — YouTube Video Oynatıcı`}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+              className="w-full h-full border-0"
+            />
+          ) : (
+            <>
+              {!imgLoaded && (
+                <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-slate-800 to-slate-900" />
+              )}
+              <img
+                src={documentary.imageUrl}
+                alt={documentary.title}
+                onLoad={() => setImgLoaded(true)}
+                className={`w-full h-full object-cover ${
+                  imgLoaded ? 'opacity-100' : 'opacity-0'
+                } transition-opacity duration-500`}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/35 to-transparent" />
 
-          {/* YouTube Trailer Play shortcut overlay */}
-          <a
-            href={youtubeSearchUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${documentary.title} fragmanını YouTube'da ara`}
-            className="absolute inset-0 flex items-center justify-center group/trailer"
-          >
-            <span className="w-16 h-16 rounded-full bg-amber-400/90 flex items-center justify-center shadow-xl shadow-amber-500/30 transition-transform duration-300 group-hover/trailer:scale-110">
-              <Play className="w-7 h-7 text-slate-950 ml-1" fill="currentColor" />
-            </span>
-          </a>
+              {/* Play button overlay */}
+              <button
+                type="button"
+                onClick={handlePlayTrailer}
+                aria-label={`${documentary.title} videosunu oynat`}
+                className="absolute inset-0 flex items-center justify-center group/trailer"
+              >
+                <span className="w-16 h-16 rounded-full bg-amber-400/95 flex items-center justify-center shadow-xl shadow-amber-500/30 transition-transform duration-300 group-hover/trailer:scale-110">
+                  <Play className="w-7 h-7 text-slate-950 ml-1" fill="currentColor" />
+                </span>
+              </button>
+
+              <div className="absolute bottom-4 left-5 right-5 pointer-events-none">
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {documentary.categories.map((cat) => (
+                    <span
+                      key={cat}
+                      className={`px-2.5 py-1 text-[11px] font-semibold rounded-full border backdrop-blur-md ${
+                        categoryColors[cat] ?? 'bg-slate-700/60 text-slate-200 border-slate-600'
+                      }`}
+                    >
+                      {cat}
+                    </span>
+                  ))}
+                </div>
+                <h2 className="text-xl sm:text-2xl font-bold text-white leading-tight drop-shadow">
+                  {documentary.title}
+                </h2>
+              </div>
+            </>
+          )}
 
           <button
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            className="absolute top-4 right-4 z-10 w-9 h-9 flex items-center justify-center rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-slate-200 hover:bg-black/85 hover:text-white transition-all"
+            className="absolute top-3 right-3 z-10 w-9 h-9 flex items-center justify-center rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-slate-200 hover:bg-black/90 hover:text-white transition-all"
           >
             <X className="w-5 h-5" />
           </button>
-
-          <div className="absolute bottom-4 left-5 right-5 pointer-events-none">
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {documentary.categories.map((cat) => (
-                <span
-                  key={cat}
-                  className={`px-2.5 py-1 text-[11px] font-semibold rounded-full border backdrop-blur-md ${
-                    categoryColors[cat] ?? 'bg-slate-700/60 text-slate-200 border-slate-600'
-                  }`}
-                >
-                  {cat}
-                </span>
-              ))}
-            </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-white leading-tight drop-shadow">
-              {documentary.title}
-            </h2>
-          </div>
         </div>
+
+        {/* Bar directly beneath player when video is active */}
+        {isPlayingVideo && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5 bg-slate-950/90 border-b border-slate-800">
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-bold text-white truncate">
+                {documentary.title}
+              </h2>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href={youtubeWatchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-200 border border-rose-400/30 hover:bg-rose-500/25 transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                YouTube&apos;da İzle
+              </a>
+              <button
+                type="button"
+                onClick={() => setIsPlayingVideo(false)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition-colors"
+              >
+                <ChevronUp className="w-3.5 h-3.5" />
+                Oynatıcıyı Kapat
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Body */}
         <div className="p-5 sm:p-6 space-y-5">
@@ -184,7 +251,7 @@ export default function DocumentaryModal({
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-400">
             <span className="flex items-center gap-1.5">
               <MapPin className="w-4 h-4 text-amber-400" />
-              {documentary.regions.join(' · ')}
+              {regionDisplay}
             </span>
             <span className="flex items-center gap-1.5">
               <Calendar className="w-4 h-4 text-slate-500" />
@@ -290,16 +357,26 @@ export default function DocumentaryModal({
 
           {/* Primary Actions */}
           <div className="flex flex-col sm:flex-row gap-3">
-            <a
-              href={youtubeSearchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold rounded-xl bg-slate-800 text-slate-100 border border-slate-700 hover:bg-slate-700 hover:border-slate-500 transition-all duration-300"
-            >
-              <Play className="w-4 h-4 fill-amber-400 text-amber-400" />
-              Fragmanı Oynat (YouTube)
-              <ExternalLink className="w-3.5 h-3.5 opacity-70" />
-            </a>
+            {!isPlayingVideo ? (
+              <button
+                type="button"
+                onClick={handlePlayTrailer}
+                className="flex-1 flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold rounded-xl bg-slate-800 text-slate-100 border border-slate-700 hover:bg-slate-700 hover:border-slate-500 transition-all duration-300"
+              >
+                <Play className="w-4 h-4 fill-amber-400 text-amber-400" />
+                Fragmanı Oynat
+              </button>
+            ) : (
+              <a
+                href={youtubeWatchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold rounded-xl bg-slate-800 text-slate-100 border border-slate-700 hover:bg-slate-700 hover:border-slate-500 transition-all duration-300"
+              >
+                <ExternalLink className="w-4 h-4 text-rose-400" />
+                YouTube&apos;da İzle
+              </a>
+            )}
 
             <button
               type="button"
@@ -323,6 +400,20 @@ export default function DocumentaryModal({
               )}
             </button>
           </div>
+
+          {!isPlayingVideo && (
+            <div className="flex justify-center sm:justify-start">
+              <a
+                href={youtubeWatchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-amber-300 transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                YouTube&apos;da İzle ({youtubeWatchUrl})
+              </a>
+            </div>
+          )}
 
           {/* Similar Documentaries */}
           {similarDocs.length > 0 && (
@@ -351,7 +442,7 @@ export default function DocumentaryModal({
                         {sim.title}
                       </p>
                       <p className="text-xs text-slate-400 truncate mt-0.5">
-                        {sim.regions.join(' · ')} · {sim.releaseYear}
+                        {formatUniqueRegions(sim.regions)} · {sim.releaseYear}
                       </p>
                       <div className="flex items-center gap-2 mt-1">
                         <span className="text-[11px] text-slate-500">

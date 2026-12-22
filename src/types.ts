@@ -26,6 +26,7 @@ export interface Documentary {
   releaseYear: number;
   durationMinutes: number;
   imageUrl: string;
+  videoUrl: string | null;
   regions: ContinentRegion[];
   categories: Category[];
   avgRating: number;
