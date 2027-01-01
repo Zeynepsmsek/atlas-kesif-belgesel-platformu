@@ -1,85 +1,82 @@
-# Atlas Keşif — İnteraktif Belgesel Keşif Platformu
+# Atlas Keşif — Interactive World Map Documentary & Culture Platform
 
-**Atlas Keşif**, kullanıcıların etkileşimli bir dünya haritası üzerinden tüm kıtalardaki belgeselleri keşfedebildiği, çoklu kategori ve arama filtrelerini kesişim (VE) mantığıyla birleştirebildiği, güvenli kullanıcı oturumu ile kişisel izleme listesi oluşturabildiği ve topluluk puanlamasına katılabildiği tam yığın (full-stack) bir web uygulamasıdır.
+**[🌍 Live Demo → atlas-kesif-belgesel-platformu.vercel.app](https://atlas-kesif-belgesel-platformu.vercel.app/)**
 
-Bu proje, **Veritabanı Yönetim Sistemleri** dersi final projesi ve yazılım mühendisliği portfolyosu standartlarına uygun olarak **3. Normal Form (3NF)** ilişkisel veritabanı tasarımı, **çoka-çok (Many-to-Many)** ara tablolar, **Row Level Security (RLS)** güvenlik katmanı ve **Supabase Auth** kimlik doğrulama altyapısı ile geliştirilmiştir.
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Auth_%26_PostgREST-3FCF8E?logo=supabase&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-RLS-4169E1?logo=postgresql&logoColor=white)
+![d3-geo](https://img.shields.io/badge/d3--geo-Natural_Earth-F9A03C?logo=d3dotjs&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
----
+Atlas Keşif is a full-stack web application for exploring documentaries about world history, culture, geography, nature and science through an interactive vector world map. It pairs a React + TypeScript single-page frontend with a normalized PostgreSQL schema on Supabase. Authentication and Row-Level Security keep each user's watchlist and ratings private.
 
-## Öne Çıkan Özellikler
-
-- **İnteraktif Dünya Haritası (`d3-geo` + `world-atlas`)**: 7 kıtayı (Avrupa, Asya, Afrika, Kuzey Amerika, Güney Amerika, Okyanusya, Antarktika) kapsayan vektörel harita; kıta üzerine gelindiğinde belgesel sayısını gösterir ve tıklandığında anında filtreler.
-- **Kesişen Filtreleme (VE Mantığı) ve Sıralama**:
-  - Haritadan seçilen kıta/bölge, kategori butonları (`Tarih`, `Kültür`, `Coğrafya`, `Doğa`, `Bilim`), **İzleme Listem** sekmesi ve canlı arama çubuğu aynı anda kesişim mantığıyla çalışır.
-  - **En Yüksek Puan**, **En Yeni** ve **Süreye Göre** sıralama seçenekleri ile tek tıkla **Filtreleri Sıfırla** kontrolü sunar.
-- **Güvenli Kullanıcı Girişi ve Yetkilendirme (Supabase Auth)**:
-  - `signUp`, `signInWithPassword` ve `signOut` akışları doğrudan Supabase Auth üzerinden çalışır; parolalar uygulama tablolarında açık metin olarak **asla** tutulmaz.
-  - Ziyaretçiler giriş yapmadan haritayı ve belgeselleri gezebilir; ancak **İzleme Listesine Ekle**, **İzleme Listem** veya **Yıldız Puanı** işlemlerine tıklandığında giriş yapmamışsa Giriş/Kayıt penceresi otomatik açılır ve giriş sonrası bekleyen işlem otomatik tamamlanır.
-- **Zengin Belgesel Detay Penceresi (Modal)**:
-  - Topluluk ortalama puanı + kullanıcının kendi 1–5 yıldız puanı,
-  - Kişisel izleme listesi yönetimi,
-  - Belgesel adını doğrudan YouTube'da aratan işlevsel **Fragmanı Oynat** butonu,
-  - Ortak bölge ve kategorilere göre dinamik önerilen **Aynı Bölge / Kategorideki Benzer Belgeseller** bölümü.
-- **Koleksiyon İstatistik Panosu**:
-  - Sağ üstteki toplam belgesel sayacına tıklandığında kıtalara göre dağılım (enlem/boylam koordinatlarıyla), kategorilere göre dağılım ve **En Yüksek Puanlı Belgeseller** liderlik tablosu açılır.
+> The application UI, seed data and SQL comments are in Turkish.
 
 ---
 
-## Teknoloji Yığını ve Mimari
+## Key Features
 
-| Katman | Teknoloji |
+- **Interactive geographical discovery**: A continent-level world map built with `d3-geo` (Natural Earth projection) and `world-atlas` TopoJSON. It covers all 7 continents; hovering shows per-continent documentary counts, and clicking filters the catalog.
+- **Cultural & historical documentary mapping**: Documentaries link to one or more regions and categories (*Tarih / History, Kültür / Culture, Coğrafya / Geography, Doğa / Nature, Bilim / Science*) through many-to-many relations.
+- **Intersecting (AND) filters & sorting**: The map region, multiple category toggles, a personal *Watchlist* tab and a live search field combine with AND logic. Search covers title, description, region, category and release year. You can sort by rating, newest or duration, and reset all filters in one click.
+- **Secure authentication**: Sign-up, sign-in and sign-out use Supabase Auth, so no passwords are stored in application tables. Guests can browse freely. Protected actions (watchlist, rating) open the auth modal, and the queued action completes automatically after sign-in.
+- **Rich documentary detail modal**: Shows the community average rating next to the user's own 1–5 star rating, with a watchlist toggle and an embedded YouTube player (falling back to a trailer search link). It also suggests similar documentaries from the same region or category. It closes via backdrop, close button or `Esc`.
+- **Collection statistics dashboard**: Shows the distribution by continent (with centroid coordinates) and by category, plus a leaderboard of top-rated documentaries.
+- **Optimistic UI updates**: Watchlist and rating changes update instantly and roll back on server errors.
+- **Responsive CSS Grid layout**: A Tailwind-based card grid that scales from 1 to 4 columns (`grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`).
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
 | :--- | :--- |
-| **Frontend** | React 18, TypeScript, Vite 5 |
-| **Stil & İkonlar** | Tailwind CSS 3, Lucide React |
-| **Harita & Coğrafi Veri** | `d3-geo`, `topojson-client`, `world-atlas` |
-| **Backend & Veritabanı** | Supabase (PostgreSQL 15+, PostgREST API, RPC) |
-| **Kimlik Doğrulama & Güvenlik** | Supabase Auth (JWT + bcrypt), PostgreSQL Row Level Security (RLS) |
-
-```text
-Moonlight/
-├── database/
-│   └── schema.sql            # Tek parça DDL + Trigger + RLS + 36 belgesel seed + 4 analitik SQL sorgusu
-├── src/
-│   ├── components/
-│   │   ├── AuthModal.tsx     # Giriş Yap / Kayıt Ol penceresi (Supabase Auth)
-│   │   ├── CategoryFilter.tsx# 5 kategori + kişisel İzleme Listem filtresi
-│   │   ├── DocumentaryCard.tsx
-│   │   ├── DocumentaryModal.tsx # Topluluk + kişisel puan, YouTube fragman, benzer belgeseller
-│   │   ├── StatsModal.tsx    # Kıta/kategori dağılımları ve en yüksek puanlılar
-│   │   └── WorldMap.tsx      # d3-geo Natural Earth interaktif kıta haritası
-│   ├── lib/
-│   │   ├── api.ts            # İlişkisel sorgular, RPC topluluk istatistikleri ve kullanıcı CRUD
-│   │   └── supabase.ts       # Supabase istemci yapılandırması
-│   ├── types.ts              # Katı TypeScript veri modelleri
-│   └── App.tsx               # Ana uygulama, oturum yaşam döngüsü ve kesişim filtreleme
-├── .env.example              # Ortam değişkeni şablonu
-├── .gitignore                # .env ve derleme çıktıları hariç tutulur
-└── README.md
-```
+| **Frontend** | React 18, TypeScript 5, Vite 5 |
+| **Styling & Icons** | Tailwind CSS 3, PostCSS, Autoprefixer, Lucide React |
+| **Maps & Geodata** | `d3-geo`, `topojson-client`, `world-atlas` |
+| **Backend & Database** | Supabase (PostgreSQL, PostgREST, RPC functions) via `@supabase/supabase-js` |
+| **Auth & Security** | Supabase Auth, PostgreSQL Row-Level Security (RLS) |
+| **Tooling** | ESLint 9, `typescript-eslint` |
+| **Hosting** | Vercel |
 
 ---
 
-## İlişkisel Veritabanı Tasarımı (ER Diyagramı)
+## Database Architecture & Normalized SQL Schema
 
-Veritabanı şeması [database/schema.sql](database/schema.sql) dosyasında tanımlıdır. Çoklu kategori ve çoklu bölge desteği için iki adet **çoka-çok (Many-to-Many)** ara tablo (`documentary_categories` ve `documentary_regions`) kullanılmıştır. Kullanıcı kayıt olduğunda `auth.users` üzerindeki `on_auth_user_created` PostgreSQL tetikleyicisi otomatik olarak `public.profiles` kaydını oluşturur.
+The full schema lives in [`database/schema.sql`](database/schema.sql): a single, re-runnable PostgreSQL script for the Supabase SQL Editor. It contains:
+
+1. **Normalized core tables**: `regions`, `documentaries`, `categories`, with `CHECK` constraints (`release_year BETWEEN 1900 AND 2100`, `duration_minutes > 0`) and `UNIQUE` names.
+2. **Many-to-many junction tables**: `documentary_categories` and `documentary_regions`, with composite primary keys and `ON DELETE CASCADE` foreign keys.
+3. **User-scoped tables**: `profiles`, `watchlist` and `user_ratings` reference `auth.users`. `UNIQUE (user_id, documentary_id)` prevents duplicates, and `rating` is constrained to 1–5.
+4. **Indexes** on every foreign key used for filtering.
+5. **Auth trigger**: `on_auth_user_created` calls `handle_new_user()` to create a `profiles` row automatically on sign-up.
+6. **Aggregate RPC**: `get_documentary_rating_stats()` (`SECURITY DEFINER`) returns only the average rating and rating count per documentary, never individual users' ratings.
+7. **Row-Level Security**: Enabled on all 8 public tables. Catalog tables are read-only for `anon`/`authenticated`; `profiles`, `watchlist` and `user_ratings` are restricted to the owner via `auth.uid()`.
+8. **Seed data**: 7 regions (with centroid coordinates), 5 categories, 36 documentaries and their category/region links.
+9. **Analytical queries**: 4 reporting queries using `JOIN`, `GROUP BY`, `HAVING`, `COUNT(DISTINCT)`, `AVG` and `STRING_AGG`.
+
+[`database/migration_add_video_url.sql`](database/migration_add_video_url.sql) is a non-destructive upgrade script. It adds the `video_url` column and backfills the 36 YouTube links on databases created before that column existed; new installs get the column from `schema.sql` directly.
 
 ```mermaid
 erDiagram
-    AUTH_USERS ||--|| PROFILES : "1:1 (trigger)"
-    AUTH_USERS ||--o{ WATCHLIST : "1:N"
-    AUTH_USERS ||--o{ USER_RATINGS : "1:N"
+    AUTH_USERS ||--|| PROFILES : "creates (trigger)"
+    AUTH_USERS ||--o{ WATCHLIST : "owns"
+    AUTH_USERS ||--o{ USER_RATINGS : "submits"
+    DOCUMENTARIES ||--o{ DOCUMENTARY_CATEGORIES : "tagged with"
+    CATEGORIES ||--o{ DOCUMENTARY_CATEGORIES : "groups"
+    DOCUMENTARIES ||--o{ DOCUMENTARY_REGIONS : "located in"
+    REGIONS ||--o{ DOCUMENTARY_REGIONS : "contains"
+    DOCUMENTARIES ||--o{ WATCHLIST : "saved in"
+    DOCUMENTARIES ||--o{ USER_RATINGS : "rated in"
 
-    DOCUMENTARIES ||--o{ DOCUMENTARY_CATEGORIES : "1:N"
-    CATEGORIES ||--o{ DOCUMENTARY_CATEGORIES : "1:N"
-
-    DOCUMENTARIES ||--o{ DOCUMENTARY_REGIONS : "1:N"
-    REGIONS ||--o{ DOCUMENTARY_REGIONS : "1:N"
-
-    DOCUMENTARIES ||--o{ WATCHLIST : "1:N"
-    DOCUMENTARIES ||--o{ USER_RATINGS : "1:N"
-
+    AUTH_USERS {
+        uuid id PK "managed by Supabase Auth"
+    }
     PROFILES {
-        uuid id PK
+        uuid id PK, FK
         text username UK
         timestamptz created_at
     }
@@ -94,9 +91,10 @@ erDiagram
         serial id PK
         text title
         text description
-        integer release_year
-        integer duration_minutes
+        integer release_year "CHECK 1900-2100"
+        integer duration_minutes "CHECK > 0"
         text image_url
+        text video_url "nullable"
     }
     CATEGORIES {
         serial id PK
@@ -120,104 +118,118 @@ erDiagram
         serial id PK
         uuid user_id FK
         integer documentary_id FK
-        integer rating
+        integer rating "CHECK 1-5"
         timestamptz created_at
     }
 ```
 
-### Tablo Özeti
+### RLS Policy Summary
 
-- **`profiles`**: `auth.users(id)` ile birebir eşleşen kullanıcı profilleri (`id`, `username`, `created_at`).
-- **`regions`**: 7 kıta/bölge ve merkez koordinatları (`id`, `name`, `continent`, `latitude`, `longitude`).
-- **`documentaries`**: 36 örnek belgesel kaydı (`id`, `title`, `description`, `release_year`, `duration_minutes`, `image_url`).
-- **`categories`**: 5 temel kategori (`Tarih`, `Kültür`, `Coğrafya`, `Doğa`, `Bilim`).
-- **`documentary_categories` & `documentary_regions`**: Birleşik birincil anahtarlı (`PRIMARY KEY`) çoka-çok ilişki tabloları (`ON DELETE CASCADE`).
-- **`watchlist` & `user_ratings`**: `UNIQUE (user_id, documentary_id)` kısıtı ve `CHECK (rating BETWEEN 1 AND 5)` doğrulamasıyla kullanıcıya özel etkileşim tabloları.
-
----
-
-## Güvenlik ve Row Level Security (RLS) Katmanı
-
-Tüm tablolarda `ALTER TABLE ... ENABLE ROW LEVEL SECURITY;` aktiftir:
-
-| Tablo | `SELECT` | `INSERT` / `UPDATE` / `DELETE` |
+| Table | `anon` | `authenticated` |
 | :--- | :--- | :--- |
-| `documentaries`, `categories`, `regions`, `documentary_categories`, `documentary_regions` | Herkese açık (`anon`, `authenticated`) | Kapalı (salt okunur katalog) |
-| `profiles` | Yalnızca `auth.uid() = id` | Yalnızca `auth.uid() = id` |
-| `watchlist` | Yalnızca `auth.uid() = user_id` | Yalnızca `auth.uid() = user_id` |
-| `user_ratings` | Yalnızca `auth.uid() = user_id` | Yalnızca `auth.uid() = user_id` |
-
-- **Anonim Topluluk Puan Agregasyonu**: Bireysel oy satırları `auth.uid() = user_id` politikası ile gizli tutulurken, `public.get_documentary_rating_stats()` adlı `SECURITY DEFINER` SQL fonksiyonu kullanıcı kimliklerini ifşa etmeden yalnızca belgesel bazında `AVG(rating)` ve `COUNT(*)` istatistiklerini döndürür.
-- **Ortam Değişkeni Güvenliği**: `.env` dosyası `.gitignore` içinde yer alır; API anahtarları kaynak kod deposuna dahil edilmez.
+| `regions`, `documentaries`, `categories`, `documentary_categories`, `documentary_regions` | `SELECT` | `SELECT` |
+| `profiles` | — | `SELECT` / `INSERT` / `UPDATE` own row (`auth.uid() = id`) |
+| `watchlist`, `user_ratings` | — | `SELECT` / `INSERT` / `UPDATE` / `DELETE` own rows (`auth.uid() = user_id`) |
+| `get_documentary_rating_stats()` | `EXECUTE` | `EXECUTE` |
 
 ---
 
-## Analitik SQL Sorguları
+## Project Structure
 
-[database/schema.sql](database/schema.sql) dosyasının sonunda ders değerlendirmesi için `JOIN`, `LEFT JOIN`, `GROUP BY`, `HAVING`, `AVG`, `COUNT` ve `STRING_AGG` içeren 4 adet hazır analitik sorgu yer almaktadır:
-
-1. Kıtalara göre belgesel sayısı, ortalama süre ve topluluk ortalama puanı
-2. Kategorilere göre belgesel dağılımı, en yeni yapım yılı ve ortalama puan
-3. En yüksek puanlı ve izleme listelerine en çok eklenen ilk 10 belgesel
-4. Birden fazla kategoriye sahip çok disiplinli belgeseller ve ortalama puanları
+```text
+atlas-kesif-belgesel-platformu/
+├── database/
+│   ├── schema.sql                  # DDL, indexes, trigger, RPC, RLS policies, seed data, analytical queries
+│   └── migration_add_video_url.sql # Non-destructive video_url upgrade for existing databases
+├── docs/
+│   └── PROJE_RAPORU_VE_SUNUM.md    # Project report & presentation notes (Turkish)
+├── src/
+│   ├── components/
+│   │   ├── AuthModal.tsx           # Sign-in / sign-up modal (Supabase Auth)
+│   │   ├── CategoryFilter.tsx      # Category toggles + personal watchlist filter
+│   │   ├── DocumentaryCard.tsx     # Catalog card
+│   │   ├── DocumentaryModal.tsx    # Detail view: ratings, YouTube embed, similar documentaries
+│   │   ├── StatsModal.tsx          # Continent/category distribution & top-rated leaderboard
+│   │   └── WorldMap.tsx            # d3-geo Natural Earth interactive continent map
+│   ├── lib/
+│   │   ├── api.ts                  # Relational queries, RPC stats, watchlist & rating CRUD
+│   │   └── supabase.ts             # Supabase client configuration
+│   ├── App.tsx                     # App shell, session lifecycle, intersecting filters & sorting
+│   ├── index.css                   # Tailwind entry point
+│   ├── main.tsx                    # React entry point
+│   ├── types.ts                    # Strict TypeScript domain models
+│   └── vite-env.d.ts
+├── .env.example                    # Required environment variable names
+├── .gitignore
+├── eslint.config.js
+├── index.html
+├── LICENSE
+├── package.json
+├── package-lock.json
+├── postcss.config.js
+├── tailwind.config.js
+├── tsconfig.json
+├── tsconfig.app.json
+├── tsconfig.node.json
+├── vite.config.ts                  # Vite config with the @/ → src/ path alias
+└── README.md
+```
 
 ---
 
-## Ekran Görüntüleri
+## Getting Started
 
-> Aşağıdaki görsel alanlarını projenin canlı ekran görüntüleriyle (`docs/screenshots/` altına ekleyerek) güncelleyebilirsiniz.
+### Prerequisites
 
-| İnteraktif Dünya Haritası & Kesişim Filtreleri | Belgesel Detay, Puanlama & Benzer Öneriler |
-| :---: | :---: |
-| ![Ana Sayfa ve Dünya Haritası](docs/screenshots/home-map.png) | ![Belgesel Detay Modalı](docs/screenshots/documentary-modal.png) |
+- Node.js 18+ and npm
+- A [Supabase](https://supabase.com/) project
 
-| Güvenli Giriş / Kayıt (Supabase Auth) | Koleksiyon İstatistik Panosu |
-| :---: | :---: |
-| ![Giriş ve Kayıt Modalı](docs/screenshots/auth-modal.png) | ![İstatistik Panosu](docs/screenshots/stats-modal.png) |
-
----
-
-## Yerel Kurulum Adımları
-
-### 1. Depoyu Klonlayın ve Bağımlılıkları Kurun
+### 1. Clone and install
 
 ```bash
-git clone https://github.com/<kullanici-adiniz>/atlas-kesif.git
-cd atlas-kesif
+git clone https://github.com/Zeynepsmsek/atlas-kesif-belgesel-platformu.git
+cd atlas-kesif-belgesel-platformu
 npm install
 ```
 
-### 2. Ortam Değişkenlerini Yapılandırın
-
-`.env.example` dosyasını kopyalayarak `.env` dosyasını oluşturun ve kendi Supabase proje bilgilerinizi girin:
-
-```env
-VITE_SUPABASE_URL=https://your-project-ref.supabase.co
-VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
-```
-
-### 3. Supabase Veritabanını Kurun
-
-1. [Supabase Dashboard](https://supabase.com/dashboard) üzerinden projenizi açın.
-2. Sol menüden **SQL Editor** ekranına gidin.
-3. `database/schema.sql` dosyasının içeriğini yapıştırıp **Run** butonuna tıklayın.
-4. *(İsteğe bağlı — hızlı test için)* **Authentication → Providers → Email** bölümünden "Confirm email" seçeneğini ihtiyacınıza göre yönetin.
-
-### 4. Uygulamayı Çalıştırın
+### 2. Configure environment variables
 
 ```bash
-# Geliştirme sunucusu
-npm run dev
-
-# Tip kontrolü
-npm run typecheck
-
-# Üretim derlemesi
-npm run build
+cp .env.example .env        # Windows (cmd): copy .env.example .env
 ```
+
+Fill in your Supabase project values (**Project Settings → API**):
+
+```env
+VITE_SUPABASE_URL=https://<your-project-ref>.supabase.co
+VITE_SUPABASE_ANON_KEY=<your-anon-public-key>
+```
+
+> [!IMPORTANT]
+> Only the public **anon** key belongs here. Never commit `.env` or expose the `service_role` key in the frontend. `.env` is already git-ignored.
+
+### 3. Set up the database
+
+1. Open your project in the [Supabase Dashboard](https://supabase.com/dashboard) → **SQL Editor**.
+2. Paste the contents of [`database/schema.sql`](database/schema.sql) and click **Run**.
+3. *(Optional, for local testing)* Adjust **Authentication → Providers → Email → Confirm email** as needed.
+
+### 4. Run, type-check and build
+
+```bash
+npm run dev         # Start the Vite dev server (http://localhost:5173)
+npm run typecheck   # tsc --noEmit -p tsconfig.app.json
+npm run lint        # ESLint
+npm run build       # Production build → dist/
+npm run preview     # Serve the production build locally
+```
+
+### Deploying to Vercel
+
+Import the repository into Vercel (framework preset: **Vite**, output directory: `dist`). Then add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` under **Project Settings → Environment Variables** before building. Vite inlines these values at build time, so redeploy after changing them.
 
 ---
 
-## Lisans
+## License
 
-Bu proje eğitim ve portfolyo amaçlı geliştirilmiştir.
+This project is licensed under the [MIT License](LICENSE). © 2027 Zeynep Şimşek.

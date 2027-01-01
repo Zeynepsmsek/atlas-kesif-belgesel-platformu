@@ -8,10 +8,16 @@ pnpm-debug.log*
 lerna-debug.log*
 
 # Dependencies & Build
-node_modules
-dist
-dist-ssr
+node_modules/
+dist/
+dist-ssr/
 *.local
+
+# AI scaffolding / local tool state
+.bolt/
+
+# Vercel local CLI state
+.vercel
 
 # Environment variables (keep secrets out of Git)
 .env
